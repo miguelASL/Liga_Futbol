@@ -1,15 +1,6 @@
-# FC Barcelona Analytics
+# Liga Española Analytics
 
-Pipeline local de data engineering para unificar los resultados de La Liga (2024/25 y 2026/27) y el snapshot de plantilla del FC Barcelona. El producto corre en el portátil: Python, DuckDB, dbt y un dashboard Streamlit. En el dashboard se puede elegir temporada y cualquier equipo de la liga.
-
-## Problema
-
-El análisis original vivía en un notebook y en un informe Power BI desconectado:
-
-- El notebook cargaba seis columnas de `SP1.csv`, filtraba al Barcelona y pintaba gráficas.
-- El modelo de plantilla parseaba mal el valor de mercado y trataba la altura como si viniera en centímetros.
-
-Este repo deja una sola cadena reproducible: ingesta, capas bronze/silver/gold, calidad, tests y un dashboard sobre el modelo en estrella.
+Pipeline local de data engineering para unificar los resultados de La Liga (2024/25 y 2026/27). El producto corre en el portátil: Python, DuckDB, dbt y un dashboard Streamlit. En el dashboard se puede elegir temporada y cualquier equipo de la liga.
 
 ## Arquitectura
 
