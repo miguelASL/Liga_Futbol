@@ -1,0 +1,11 @@
+position_name,position_id,position_group,position_group_order
+Portero,portero,Portero,1
+Defensa central,defensa_central,Defensa,2
+Lateral izquierdo,lateral_izquierdo,Defensa,2
+Lateral derecho,lateral_derecho,Defensa,2
+Pivote,pivote,Centrocampista,3
+Mediocentro,mediocentro,Centrocampista,3
+Mediocentro ofensivo,mediocentro_ofensivo,Centrocampista,3
+Extremo izquierdo,extremo_izquierdo,Delantero,4
+Extremo derecho,extremo_derecho,Delantero,4
+Delantero centro,delantero_centro,Delantero,4

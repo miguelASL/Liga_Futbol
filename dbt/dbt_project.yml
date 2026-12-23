@@ -1,0 +1,27 @@
+name: barcelona_analytics
+version: 1.0.0
+config-version: 2
+profile: barcelona_analytics
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  barcelona_analytics:
+    bronze:
+      +schema: bronze
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: view
+    gold:
+      +schema: gold
+      +materialized: table
+
+seeds:
+  barcelona_analytics:
+    +schema: silver
+    +quote_columns: false

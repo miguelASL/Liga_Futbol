@@ -1,101 +1,152 @@
-# ⚽️ Analizador de Resultados de Fútbol 📊
+# FC Barcelona Analytics
 
-Este proyecto permite analizar y comparar el rendimiento de equipos de fútbol a partir de archivos CSV de resultados históricos. Incluye funciones para filtrar partidos, calcular puntos, obtener promedios mensuales y comparar equipos de forma gráfica e interactiva.
+Pipeline local de data engineering para unificar los resultados de La Liga (2024/25 y 2026/27) y el snapshot de plantilla del FC Barcelona. El producto corre en el portátil: Python, DuckDB, dbt y un dashboard Streamlit. En el dashboard se puede elegir temporada y cualquier equipo de la liga.
 
----
-## ✨ Características
+## Problema
 
-- 📥 **Carga y validación** de archivos CSV de resultados.
-- 📅 **Procesamiento y enriquecimiento** de fechas.
-- 🔎 **Filtrado** de partidos por equipo.
-- 🏆 **Cálculo de puntos** obtenidos por partido.
-- 📈 **Promedio de puntos** por mes.
-- 📊 **Gráficas** de evolución y distribución de resultados.
-- ⚔️ **Comparación visual** entre dos equipos (barras y gráficos circulares).
-- 💾 **Exportación** de resultados procesados a CSV.
+El análisis original vivía en un notebook y en un informe Power BI desconectado:
 
----
-## 🖼️ Ejemplos de Gráficas
+- El notebook cargaba seis columnas de `SP1.csv`, filtraba al Barcelona y pintaba gráficas.
+- El modelo de plantilla parseaba mal el valor de mercado y trataba la altura como si viniera en centímetros.
 
-- ### Promedio de puntos por mes
-![Promedio de puntos por mes](img/promedio_puntos_mes.png)
+Este repo deja una sola cadena reproducible: ingesta, capas bronze/silver/gold, calidad, tests y un dashboard sobre el modelo en estrella.
 
----
-- ### Puntos acumulados a lo largo del tiempo
-![Puntos acumulados](img/puntos_acumulados.png)
+## Arquitectura
 
----
-- ### Comparativa de resultados entre equipos
-![Comparativa de resultados](img/comparativa_resultados.png)
-
----
-- ### Distribución de resultados para un equipo
-![Distribución de resultados](img/distribucion_resultados.png)
-
----
-## 🛠️ Requisitos
-
-Instala las dependencias con:
-
-```python
-pip install -r requirements.txt
+```text
+CSV locales / Football-Data
+        │
+        ▼
+   Bronze (DuckDB + Parquet)
+        │
+        ▼
+   Silver (dbt: tipos, nombres, euros, metros)
+        │
+        ▼
+   Gold (estrella + marts)
+        │
+        ├── data/gold/*.parquet|csv
+        └── Streamlit
 ```
 
----
-## 🚀 Uso
+- **Bronze**: aterrizaje inmutable de partidos y plantilla, con `ingested_at`, `source_file` y `season`.
+- **Silver**: fechas, equipos canónicos, valor de mercado en euros, altura en metros y coherencia del marcador.
+- **Gold**: dimensiones, hechos y marts de negocio. El grano `fact_team_match` tiene dos filas por partido (local y visitante).
 
-**1.** 📂 Coloca tu archivo **CSV** de resultados en la carpeta **`data/`** (por ejemplo, **`SP1.csv`**).
-**2.** 📝 Abre y ejecuta el notebook **`analisis.ipynb`**.
-**3.** ⚙️ Modifica los nombres de los equipos en las funciones para analizar o comparar los que desees.
+El warehouse es el fichero `data/warehouse/barcelona.duckdb` (no se versiona). El dashboard lee ese warehouse; si no existe, usa los Parquet de `data/gold/`.
 
----
-## 🆚 Ejemplo de comparación
-- Utiliza esta función para comparar los resultados de dos equipos específicos. Cambia los nombres de los equipos según tus necesidades.
+## Requisitos
 
-```python
-comparar_resultados_equipos(df_original, "Barcelona", "Real Madrid")
+- Python 3.11 o superior
+- [uv](https://docs.astral.sh/uv/)
+- Windows, macOS o Linux
+
+```powershell
+uv sync
 ```
 
----
-## 📁 Estructura recomendada
+Eso crea `.venv`, instala el paquete y las dependencias de desarrollo según `uv.lock`.
 
+## Cómo ejecutar
+
+Pipeline completo, con fallback al seed local si no hay red. Sin `--season` carga todas las temporadas con `SP1.csv` en `data/raw/matches/`:
+
+```powershell
+uv run python -m barcelona_analytics pipeline --offline
 ```
+
+Para una sola temporada:
+
+```powershell
+uv run python -m barcelona_analytics pipeline --season 2026-27 --offline
+```
+
+Pasos sueltos:
+
+```powershell
+uv run python -m barcelona_analytics ingest --offline
+uv run python -m barcelona_analytics transform
+uv run python -m barcelona_analytics export
+```
+
+Dashboard:
+
+```powershell
+uv run python -m barcelona_analytics dashboard
+```
+
+Abre `http://localhost:8501`. **Actualizar datos** lanza el pipeline con red y recarga el dashboard.
+
+Con Make (Git Bash / WSL):
+
+```bash
+make pipeline
+make dashboard
+make test
+```
+
+## Qué muestra el dashboard
+
+- **Filtros**: temporada y cualquier equipo de esa liga (Barça por defecto).
+- **Resumen**: posición, puntos, goles y forma del equipo elegido.
+- **Liga / Clasificación**: tabla y puntos por equipo.
+- **Temporada**: forma, puntos acumulados y partidos del equipo elegido.
+- **Comparativa**: dos equipos y el cara a cara.
+- **Rendimiento**: tiros, córners, porterías a cero y disciplina de cualquier club.
+- Los colores del dashboard cambian con el equipo seleccionado.
+
+Los meses sin partidos no se rellenan con media 0: desaparecen de la serie mensual.
+
+## Calidad y tests
+
+```powershell
+uv run ruff check src tests
+uv run pytest
+cd dbt
+uv run dbt test --profiles-dir .
+```
+
+La CI de GitHub Actions instala el entorno con `uv sync`, lanza `ruff`, `pytest`, el pipeline offline y los tests de dbt.
+
+Checks principales:
+
+- 20 equipos y clave única `(season, date, home, away)`
+- `FTR` coherente con el marcador
+- dorsales únicos
+- altura de plantilla en metros
+- dos filas de `fact_team_match` por partido
+
+## Estructura
+
+```text
 .
-├── analisis.ipynb
-├── data/
-│   └── SP1.csv
-├── img/
-│   ├── promedio_puntos_mes.png
-│   ├── puntos_acumulados.png
-│   ├── comparativa_resultados.png
-│   └── distribucion_resultados.png
-├── requirements.txt
-└── README.md
+├── src/barcelona_analytics/   # CLI, ingesta, calidad, export, dashboard
+├── pyproject.toml             # dependencias
+├── uv.lock                    # entorno reproducible con uv
+├── dbt/                       # bronze / silver / gold
+├── data/raw/                  # seeds de partidos y plantilla
+├── data/gold/                 # extractos CSV/Parquet (generados)
+├── data/warehouse/            # DuckDB (generado)
+├── notebooks/eda.ipynb        # EDA sobre tablas gold
+├── docs/                      # diccionario gold y refresh
+├── tests/
+└── .github/workflows/ci.yml
 ```
 
----
-## 🤝 Contribuciones
+## Fuentes y limitaciones
 
-¡Las contribuciones son bienvenidas! Por favor, sigue estos pasos:
+- Partidos: [Football-Data](https://www.football-data.co.uk/) `SP1.csv`. Seeds locales en `data/raw/matches/2024-25/` y `data/raw/matches/2026-27/`.
+- Plantilla: snapshot documentado en `data/raw/squad/2024-25/squad.csv` (fecha de snapshot `2025-01-15`). No hay scraping de Transfermarkt. El dashboard no muestra plantilla porque solo hay datos del Barça; usa métricas de partido disponibles para todos los equipos.
+- 2024/25: el seed local tiene **370 de 380** partidos; un pipeline con red puede completar los 380 si Football-Data ya los publica. 2026/27: temporada en curso; el seed local llega hasta el 21/12/2026.
+- Las cuotas de apuestas se conservan en bronze y no entran en gold.
+- El dashboard se ejecuta en local con Streamlit.
 
-1. 🍴 Haz un fork del proyecto y crea una nueva rama:
-    - `git checkout -b feature/nueva-funcionalidad`
-2. 💻 Realiza tus cambios y haz commit:
-    - `git commit -am 'Agrega nueva funcionalidad'`
-3. 🚀 Sube los cambios:
-    - `git push origin feature/nueva-funcionalidad`
-4. 🔀 Abre un Pull Request.
+Más detalle: [docs/data_dictionary.md](docs/data_dictionary.md) y [docs/dashboard.md](docs/dashboard.md).
 
----
-## 📜 Licencia
+## Notebook
 
-Este proyecto está licenciado bajo la Licencia **MIT**.
+`notebooks/eda.ipynb` lee las tablas gold después de ejecutar el pipeline.
 
----
-## 📬 Contacto
-- **Autor:** **Miguel Ángel Sarmiento Levy**
-- 📧 **Email**: [![Email](https://img.shields.io/badge/Email-D14836?logo=gmail&logoColor=white)](mailto:msarmientolevy@gmail.com)
-- 💼 **LinkedIn**: [![LinkedIn](https://img.shields.io/badge/LinkedIn-%230077B5.svg?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/miguel-sarmiento-levy)
-- 🗂️ **Enlace del Proyecto**: [![Repo](https://img.shields.io/badge/Repository-%23121011.svg?logo=github&logoColor=white)](https://github.com/miguelASL/Barcelona-FC)
+## Licencia
 
----
+MIT. Autor: Miguel Ángel Sarmiento Levy.

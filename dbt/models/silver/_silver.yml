@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_matches
+    description: Typed La Liga matches with a stable match_id.
+    columns:
+      - name: match_id
+        tests: [unique, not_null]
+      - name: match_date
+        tests: [not_null]
+      - name: home_team_source
+        tests: [not_null]
+      - name: away_team_source
+        tests: [not_null]
+      - name: full_time_result
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["H", "D", "A"]
+      - name: home_goals
+        tests: [not_null]
+      - name: away_goals
+        tests: [not_null]
+
+  - name: stg_squad
+    description: Cleaned FC Barcelona squad snapshot with market values in euros.
+    columns:
+      - name: shirt_number
+        tests: [not_null]
+      - name: player_name
+        tests: [not_null]
+      - name: market_value_eur
+        tests: [not_null]
+      - name: height_m
+        tests: [not_null]
+      - name: contract_until
+        tests: [not_null]

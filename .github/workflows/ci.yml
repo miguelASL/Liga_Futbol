@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Lint
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+      - name: Unit tests
+        run: uv run pytest
+      - name: Offline pipeline
+        run: uv run python -m barcelona_analytics pipeline --offline
+      - name: dbt tests
+        working-directory: dbt
+        run: uv run dbt test --profiles-dir .
+      - name: Dashboard data load
+        run: uv run python -c "from barcelona_analytics.dashboard.data import load_gold_tables; tables = load_gold_tables(); seasons = set(tables['mart_league_table']['season']); assert {'2024-25', '2026-27'} <= seasons; assert all(len(tables['mart_league_table'].loc[tables['mart_league_table']['season']==season])==20 for season in seasons)"

@@ -1,0 +1,113 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+      - name: date
+        tests: [unique, not_null]
+
+  - name: dim_team
+    columns:
+      - name: team_id
+        tests: [unique, not_null]
+      - name: source_name
+        tests: [unique, not_null]
+
+  - name: dim_player
+    columns:
+      - name: player_id
+        tests: [unique, not_null]
+      - name: player_name
+        tests: [not_null]
+
+  - name: dim_position
+    columns:
+      - name: position_id
+        tests: [unique, not_null]
+      - name: position_name
+        tests: [unique, not_null]
+
+  - name: fact_match
+    columns:
+      - name: match_id
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+      - name: home_team_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_id
+      - name: away_team_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_id
+      - name: full_time_result
+        tests:
+          - accepted_values:
+              values: ["H", "D", "A"]
+
+  - name: fact_team_match
+    columns:
+      - name: team_match_id
+        tests: [unique, not_null]
+      - name: match_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('fact_match')
+              field: match_id
+      - name: team_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_team')
+              field: team_id
+      - name: result
+        tests:
+          - accepted_values:
+              values: ["W", "D", "L"]
+      - name: points
+        tests:
+          - accepted_values:
+              values: [0, 1, 3]
+
+  - name: fact_squad_snapshot
+    columns:
+      - name: player_id
+        tests: [unique, not_null]
+      - name: position_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_position')
+              field: position_id
+      - name: market_value_eur
+        tests: [not_null]
+
+  - name: mart_league_table
+    columns:
+      - name: season
+        tests: [not_null]
+      - name: team_id
+        tests: [not_null]
+      - name: table_rank
+        tests: [not_null]
+      - name: points
+        tests: [not_null]
+
+  - name: mart_squad_kpis
+    columns:
+      - name: player_count
+        tests: [not_null]
+      - name: squad_market_value_eur
+        tests: [not_null]

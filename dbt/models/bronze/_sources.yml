@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: Immutable landed extracts loaded by the Python ingestion job.
+    tables:
+      - name: matches
+        description: Raw Football-Data SP1 match extract plus ingestion metadata.
+      - name: squad
+        description: Raw FC Barcelona squad snapshot plus ingestion metadata.

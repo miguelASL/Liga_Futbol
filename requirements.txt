@@ -1,3 +1,4 @@
-pandas
-matplotlib
-seaborn
+# Runtime dependencies are declared in pyproject.toml.
+# Preferred install:
+#   uv sync
+-e .
